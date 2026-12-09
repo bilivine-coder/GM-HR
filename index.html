@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html>
+<head>
+                <style></style>
+            </head>
+            <body>
+                <script>(function installLiveweaveConsoleBridge() {
+        if (window.__liveweaveConsoleBridge) return;
+        window.__liveweaveConsoleBridge = true;
+
+        function format(value) {
+            if (typeof value === 'string') return value;
+            if (typeof value === 'undefined') return 'undefined';
+            if (typeof value === 'function') return value.toString();
+            if (value instanceof Error) return value.name + ': ' + value.message;
+            if (value instanceof Element) return value.outerHTML;
+            try {
+                var seen = [];
+                return JSON.stringify(value, function(key, item) {
+                    if (typeof item === 'object' && item !== null) {
+                        if (seen.indexOf(item) !== -1) return '[Circular]';
+                        seen.push(item);
+                    }
+                    return item;
+                }, 2);
+            } catch (err) {
+                return String(value);
+            }
+        }
+
+        function send(type, values, id) {
+            parent.postMessage({
+                source: 'liveweave-preview-console',
+                type: type,
+                id: id || '',
+                values: (values || []).map(format)
+            }, '*');
+        }
+
+        ['log', 'info', 'warn', 'error', 'debug'].forEach(function(level) {
+            var original = console[level];
+            console[level] = function() {
+                var args = Array.prototype.slice.call(arguments);
+                send(level === 'log' || level === 'debug' ? 'log' : level, args);
+                if (original) original.apply(console, args);
+            };
+        });
+
+        window.addEventListener('error', function(event) {
+            send('error', [event.message + (event.lineno ? ' (line ' + event.lineno + ')' : '')]);
+        });
+        window.addEventListener('unhandledrejection', function(event) {
+            send('error', ['Unhandled promise rejection:', event.reason]);
+        });
+        window.addEventListener('message', function(event) {
+            var message = event.data || {};
+            if (event.source !== parent || message.source !== 'liveweave-parent-console' || message.type !== 'evaluate') return;
+            try {
+                var result = (0, eval)(message.code);
+                Promise.resolve(result).then(function(value) {
+                    send('result', [value], message.id);
+                }, function(error) {
+                    send('error', [error], message.id);
+                });
+            } catch (error) {
+                send('error', [error], message.id);
+            }
+        });
+        send('ready', []);
+    })();</script>
+                <script>(function installPreviewLinkGuard() {
+        var noticeTimer;
+
+        function showNotice(message) {
+            var notice = document.getElementById('lw-preview-link-notice');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'lw-preview-link-notice';
+                notice.setAttribute('role', 'status');
+                notice.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483647;max-width:calc(100% - 24px);padding:10px 14px;border-radius:9px;background:#17212d;color:#fff;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;';
+                document.body.appendChild(notice);
+            }
+            notice.textContent = message;
+            notice.hidden = false;
+            clearTimeout(noticeTimer);
+            noticeTimer = setTimeout(function() { notice.hidden = true; }, 3500);
+        }
+
+        document.addEventListener('click', function(event) {
+            var link = event.target.closest && event.target.closest('a[href]');
+            if (!link || event.defaultPrevented) return;
+
+            var href = (link.getAttribute('href') || '').trim();
+            if (href.charAt(0) === '#') {
+                event.preventDefault();
+                var fragment = href.slice(1);
+                if (!fragment) {
+                    window.scrollTo(0, 0);
+                    return;
+                }
+                try { fragment = decodeURIComponent(fragment); } catch (error) {}
+                var target = document.getElementById(fragment) || document.getElementsByName(fragment)[0];
+                if (target) target.scrollIntoView();
+                return;
+            }
+
+            if (/^(https?:)?\/\//i.test(href)) {
+                event.preventDefault();
+                window.open(href, '_blank', 'noopener,noreferrer');
+                return;
+            }
+
+            if (/^(mailto:|tel:)/i.test(href)) return;
+
+            event.preventDefault();
+            showNotice('This page cannot be opened in the preview.');
+        }, true);
+    })();</script>
+                
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilivine · The 20.5 Hour Leak · GM Group</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0A1628;
+            --navy-soft: #16283F;
+            --paper: #F9F8F5;
+            --white: #ffffff;
+            --ink: #1A1A1A;
+            --muted: #737373;
+            --gold: #C9A961;
+            --gold-dim: #B8954E;
+            --teal: #2A9D8F;
+            --danger: #C44536;
+            --rule: rgba(0,0,0,0.07);
+            --rule-dark: rgba(255,255,255,0.12);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--paper);
+            color: var(--ink);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 28px;
+        }
+
+        /* ---------- TOP BAR ---------- */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 32px 0 24px;
+            font-size: 10px;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .topbar .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: var(--navy);
+            font-size: 14px;
+            letter-spacing: 1px;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .brand-mark {
+            width: 24px; height: 24px;
+            background: var(--navy);
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        /* ---------- HERO — DARK NAVY ---------- */
+        .hero {
+            background: var(--navy);
+            color: white;
+            padding: 80px 0 96px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            right: -10%;
+            width: 50%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(201,169,97,0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero .container { position: relative; z-index: 1; }
+
+        .hero .eyebrow {
+            font-size: 10px;
+            letter-spacing: 2.4px;
+            text-transform: uppercase;
+            color: var(--gold);
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .hero h1 {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: clamp(42px, 6vw, 68px);
+            font-weight: 600;
+            line-height: 1.08;
+            letter-spacing: -1.2px;
+            max-width: 880px;
+            margin-bottom: 28px;
+            color: white;
+        }
+
+        .hero h1 em {
+            font-style: normal;
+            color: var(--gold);
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .hero h1 em::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 6px;
+            width: 100%;
+            height: 1px;
+            background: var(--gold);
+            opacity: 0.4;
+        }
+
+        .hero .lede {
+            font-size: 17px;
+            line-height: 1.65;
+            color: rgba(255,255,255,0.7);
+            max-width: 600px;
+            font-weight: 300;
+            margin-bottom: 20px;
+        }
+
+        .hero .lede-secondary {
+            font-size: 17px;
+            line-height: 1.65;
+            color: rgba(255,255,255,0.7);
+            max-width: 600px;
+            font-weight: 400;
+            margin-bottom: 64px;
+        }
+
+        /* The number — quiet, monumental, exact */
+        .loss-lockup {
+            display: flex;
+            align-items: flex-start;
+            gap: 40px;
+            flex-wrap: wrap;
+            padding-top: 40px;
+            border-top: 1px solid var(--rule-dark);
+        }
+
+        .loss-number {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(80px, 12vw, 128px);
+            font-weight: 600;
+            letter-spacing: -5px;
+            line-height: 0.85;
+            color: var(--gold);
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1, "lnum" 1;
+        }
+
+        .loss-context {
+            max-width: 400px;
+            padding-top: 8px;
+        }
+
+        .loss-context .context-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.4);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .loss-context p {
+            font-size: 15px;
+            line-height: 1.6;
+            color: rgba(255,255,255,0.85);
+            font-weight: 400;
+        }
+
+        .loss-context p strong {
+            font-weight: 600;
+            color: white;
+        }
+
+        /* ---------- SECTIONS ---------- */
+        section { padding: 80px 0; }
+
+        .section-intro {
+            margin-bottom: 48px;
+        }
+
+        .section-intro .kicker {
+            font-size: 10px;
+            letter-spacing: 2.4px;
+            text-transform: uppercase;
+            color: var(--gold-dim);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .section-intro h2 {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: clamp(30px, 4vw, 44px);
+            font-weight: 600;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            color: var(--navy);
+            max-width: 600px;
+        }
+
+        /* ---------- WORKFLOW TABLE ---------- */
+        .workflow-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .workflow-table thead th {
+            text-align: left;
+            font-size: 10px;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 600;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .workflow-table thead th:not(:first-child) {
+            text-align: right;
+        }
+
+        .workflow-table tbody td {
+            padding: 20px 0;
+            border-bottom: 1px solid var(--rule);
+            font-size: 15px;
+            vertical-align: baseline;
+        }
+
+        .workflow-table tbody td:first-child {
+            font-weight: 400;
+            color: var(--ink);
+        }
+
+        .workflow-table tbody td:not(:first-child) {
+            text-align: right;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+        }
+
+        .num-loss { color: var(--danger); }
+        .num-save { color: var(--teal); }
+
+        .workflow-table tbody tr.total td {
+            border-bottom: 2px solid var(--navy);
+            padding-top: 24px;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .workflow-table tbody tr.total td:first-child {
+            font-weight: 700;
+        }
+
+        /* Insight note */
+        .insight-note {
+            margin-top: 48px;
+            padding: 28px 0 0 28px;
+            border-left: 2px solid var(--teal);
+            max-width: 620px;
+        }
+
+        .insight-note .value-line {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: var(--navy);
+            margin-bottom: 8px;
+        }
+
+        .insight-note p {
+            font-size: 14px;
+            line-height: 1.65;
+            color: var(--muted);
+        }
+
+        .insight-note .source {
+            display: block;
+            margin-top: 16px;
+            font-size: 11px;
+            color: var(--muted);
+            opacity: 0.7;
+            line-height: 1.5;
+        }
+
+        /* ---------- DASHBOARD ---------- */
+        .dash-section {
+            background: var(--white);
+            padding: 80px 0;
+        }
+
+        .dashboard-frame {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 40px 80px -24px rgba(10,22,40,0.16);
+            border: 1px solid var(--rule);
+        }
+
+        .dash-chrome {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 24px;
+            background: #FAFAFA;
+            border-bottom: 1px solid #EEEEEE;
+            font-size: 9px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: #999;
+            font-weight: 600;
+        }
+
+        .dash-chrome .chips { display: flex; gap: 8px; }
+
+        .chip {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 8px;
+            letter-spacing: 0.8px;
+        }
+
+        .chip.gold { background: #FBF5E9; color: #8B6B2E; }
+        .chip.grey { background: #F3F4F6; color: #4B5563; }
+
+        .dash-inner {
+            display: flex;
+            min-height: 520px;
+        }
+
+        .dash-side {
+            width: 200px;
+            background: var(--navy);
+            padding: 24px 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .side-label {
+            font-size: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.3);
+            padding: 0 20px;
+            margin-bottom: 16px;
+        }
+
+        .side-item {
+            padding: 10px 20px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.5);
+            border-left: 2px solid transparent;
+        }
+
+        .side-item.active {
+            background: var(--navy-soft);
+            color: white;
+            border-left-color: var(--gold);
+        }
+
+        .side-foot {
+            padding: 0 20px;
+            font-size: 8px;
+            color: rgba(255,255,255,0.25);
+            line-height: 1.6;
+        }
+
+        .dash-main {
+            flex: 1;
+            padding: 28px 32px;
+            background: #FCFCFD;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dash-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+        }
+
+        .dash-header h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 3px;
+            color: var(--navy);
+        }
+
+        .dash-header p {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .dash-filter {
+            font-size: 10px;
+            border: 1px solid #E5E7EB;
+            padding: 6px 14px;
+            border-radius: 4px;
+            background: white;
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        /* KPI strip */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+            margin-bottom: 24px;
+            border-top: 1px solid #E5E7EB;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        .kpi {
+            padding: 16px 18px;
+            border-right: 1px solid #E5E7EB;
+        }
+
+        .kpi:last-child { border-right: none; }
+
+        .kpi .k-label {
+            font-size: 8px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .kpi .k-val {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            color: var(--navy);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi .k-val.alert { color: var(--danger); }
+
+        .kpi .k-sub {
+            font-size: 9px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* Panels */
+        .dash-panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            padding: 20px;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .panel-head h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+
+        .panel-head span {
+            font-size: 9px;
+            color: #A3A3A3;
+        }
+
+        /* Funnel */
+        .funnel-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 9px;
+            font-size: 10px;
+        }
+
+        .funnel-label {
+            width: 90px;
+            color: var(--muted);
+            flex-shrink: 0;
+        }
+
+        .funnel-track {
+            flex: 1;
+            height: 5px;
+            background: #F3F4F6;
+            border-radius: 3px;
+            margin: 0 10px;
+            overflow: hidden;
+        }
+
+        .funnel-fill {
+            height: 100%;
+            background: var(--teal);
+            border-radius: 3px;
+        }
+
+        .funnel-val {
+            width: 20px;
+            text-align: right;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .panel-note {
+            font-size: 9px;
+            color: #A3A3A3;
+            line-height: 1.6;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #F0F0F0;
+        }
+
+        /* Action table */
+        .action-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+
+        .action-table th {
+            text-align: left;
+            padding-bottom: 8px;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #A3A3A3;
+            border-bottom: 1px solid #E5E7EB;
+            font-weight: 600;
+        }
+
+        .action-table td {
+            padding: 10px 0;
+            border-bottom: 1px solid #F5F5F5;
+            font-weight: 500;
+        }
+
+        .action-table td:nth-child(2) { color: var(--muted); font-weight: 400; }
+
+        .status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 8px;
+            font-weight: 600;
+        }
+
+        .status.pending { background: #FDF0ED; color: var(--danger); }
+        .status.progress { background: #E8F5F3; color: #0F766E; }
+
+        .dash-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #E5E7EB;
+            font-size: 9px;
+            color: #A3A3A3;
+        }
+
+        .branch-tabs { display: flex; gap: 6px; align-items: center; }
+
+        .branch-tab {
+            padding: 4px 12px;
+            border-radius: 14px;
+            border: 1px solid #E5E7EB;
+            background: white;
+            font-size: 9px;
+            color: var(--muted);
+        }
+
+        .branch-tab.active {
+            background: var(--navy);
+            color: white;
+            border-color: var(--navy);
+        }
+
+        /* ---------- OUTCOME ---------- */
+        .outcome {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 64px;
+            align-items: start;
+            padding: 80px 0;
+        }
+
+        .outcome-left .kicker {
+            font-size: 10px;
+            letter-spacing: 2.4px;
+            text-transform: uppercase;
+            color: var(--gold-dim);
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .outcome-left h2 {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: clamp(30px, 4vw, 42px);
+            font-weight: 600;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            color: var(--navy);
+            margin-bottom: 18px;
+        }
+
+        .outcome-left p {
+            font-size: 14px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .outcome-right {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            border-top: 1px solid var(--rule);
+        }
+
+        .feature {
+            padding: 24px 20px 24px 0;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .feature:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--rule); }
+
+        .feature h4 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--navy);
+        }
+
+        .feature p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        /* ---------- NEXT STEP ---------- */
+        .next-step {
+            border-top: 1px solid var(--rule);
+            padding: 40px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+
+        .next-step h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            margin-bottom: 4px;
+            color: var(--navy);
+        }
+
+        .next-step p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .cta {
+            background: var(--navy);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* ---------- FOOTER ---------- */
+        .footer {
+            border-top: 1px solid var(--rule);
+            padding: 24px 0 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 40px;
+            font-size: 9px;
+            color: #A3A3A3;
+            line-height: 1.6;
+        }
+
+        .footer .sources { max-width: 75%; }
+
+        .footer .brand-line {
+            font-weight: 700;
+            color: var(--navy);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 900px) {
+            .loss-lockup { flex-direction: column; gap: 20px; }
+            .loss-number { font-size: 80px; }
+            .kpi-strip { grid-template-columns: 1fr 1fr; }
+            .kpi:nth-child(2) { border-right: none; }
+            .dash-panels { grid-template-columns: 1fr; }
+            .outcome { grid-template-columns: 1fr; gap: 32px; }
+            .outcome-right { grid-template-columns: 1fr; }
+            .feature:nth-child(even) { padding-left: 0; border-left: none; }
+            .dash-side { display: none; }
+        }
+
+        @media (max-width: 560px) {
+            .topbar { flex-direction: column; gap: 12px; align-items: flex-start; }
+            .hero { padding: 56px 0 64px; }
+            .hero h1 { font-size: 38px; }
+            .workflow-table thead th:nth-child(2) { display: none; }
+            .workflow-table tbody td:nth-child(2) { display: none; }
+            .kpi-strip { grid-template-columns: 1fr; }
+            .kpi { border-right: none; border-bottom: 1px solid #E5E7EB; }
+            .kpi:last-child { border-bottom: none; }
+            .footer { flex-direction: column; }
+            .footer .sources { max-width: 100%; }
+            .next-step { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+
+
+
+<!-- TOP BAR -->
+<div class="container">
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-mark">B</div>
+            BILIVINE
+        </div>
+        <div>Confidential · GM Group · People Operations</div>
+    </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+    <div class="container">
+        <div class="eyebrow">The Capacity Leak · GM Group</div>
+        <h1>Every week, GM Group's HR team loses <em>20.5 hours</em> to work that should already be automated.</h1>
+        
+        <p class="lede">
+            CV screening. Payroll reconciliation. Onboarding paperwork. Employee queries. Four workflows. None of them the work HR was hired for. All of them eating the time meant for it.
+        </p>
+        <p class="lede-secondary">
+            This is not a future opportunity. It is a recurring cost, paid weekly.
+        </p>
+
+        <div class="loss-lockup">
+            <div class="loss-number">20.5</div>
+            <div class="loss-context">
+                <div class="context-label">Hours lost per week</div>
+                <p><strong>1,066 hours a year. Half a full-time role.</strong> Spent chasing documents, re-entering data, and answering the same questions twice. The cost is real. It just never appears on an invoice.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- WORKFLOW -->
+<section>
+    <div class="container">
+        <div class="section-intro">
+            <div class="kicker">Where the Bleeding Happens</div>
+            <h2>Four workflows. One invisible tax.</h2>
+        </div>
+
+        <table class="workflow-table">
+            <thead>
+                <tr>
+                    <th>Workflow</th>
+                    <th>Lost Today</th>
+                    <th>Recovered</th>
+                    <th>Net Gain</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>CV screening &amp; interview coordination</td>
+                    <td class="num-loss">12.0 hrs</td>
+                    <td>6.0 hrs</td>
+                    <td class="num-save">+6.0 hrs</td>
+                </tr>
+                <tr>
+                    <td>Payroll reconciliation &amp; WPS preparation</td>
+                    <td class="num-loss">15.0 hrs</td>
+                    <td>10.0 hrs</td>
+                    <td class="num-save">+5.0 hrs</td>
+                </tr>
+                <tr>
+                    <td>Onboarding administration</td>
+                    <td class="num-loss">5.0 hrs</td>
+                    <td>1.5 hrs</td>
+                    <td class="num-save">+3.5 hrs</td>
+                </tr>
+                <tr>
+                    <td>Employee queries &amp; standard letters</td>
+                    <td class="num-loss">10.0 hrs</td>
+                    <td>4.0 hrs</td>
+                    <td class="num-save">+6.0 hrs</td>
+                </tr>
+                <tr class="total">
+                    <td>Total per week</td>
+                    <td class="num-loss">42.0 hrs</td>
+                    <td>21.5 hrs</td>
+                    <td class="num-save">+20.5 hrs</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="insight-note">
+            <div class="value-line">AED 92,000–111,000 per year. Not a saving. A recovery.</div>
+            <p>
+                The 1,066 hours returned represent released capacity — time that can be redirected to workforce planning, manager support, and compliance control. This is not about cutting headcount. It is about stopping the leak.
+            </p>
+            <span class="source">HR Administrator market benchmark: AED 15,000–18,000/month × 12 = 2,080 annual hours × 1,066 hours returned. Source: Charterhouse UAE Salary Guide 2026. All time savings remain unverified until measured with GM Group.</span>
+        </div>
+    </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="dash-section">
+    <div class="container">
+        <div class="section-intro">
+            <div class="kicker">The Solution</div>
+            <h2>One view. Zero blind spots.</h2>
+            <p style="font-size: 14px; color: var(--muted); max-width: 560px; margin-top: 10px; line-height: 1.65;">
+                A proposed HR command centre that surfaces what is stuck, what is missing, and who needs to act — before it becomes a crisis.
+            </p>
+        </div>
+
+        <div class="dashboard-frame">
+            <div class="dash-chrome">
+                <span>GM Group / People Operations</span>
+                <div class="chips">
+                    <span class="chip gold">Illustrative Demo Data</span>
+                    <span class="chip grey">Executive Overview</span>
+                    <span class="chip grey">This Week</span>
+                </div>
+            </div>
+
+            <div class="dash-inner">
+                <div class="dash-side">
+                    <div>
+                        <div class="side-label">Workspace</div>
+                        <div class="side-item active">Overview</div>
+                        <div class="side-item">Recruitment</div>
+                        <div class="side-item">Onboarding</div>
+                        <div class="side-item">Payroll readiness</div>
+                        <div class="side-item">Documents</div>
+                        <div class="side-item">Reports</div>
+                    </div>
+                    <div class="side-foot">Role-based access<br>for HR and managers</div>
+                </div>
+
+                <div class="dash-main">
+                    <div class="dash-header">
+                        <div>
+                            <h3>Workforce overview</h3>
+                            <p>Every open item, in one queue.</p>
+                        </div>
+                        <div class="dash-filter">All locations ▾</div>
+                    </div>
+
+                    <div class="kpi-strip">
+                        <div class="kpi">
+                            <div class="k-label">Open requisitions</div>
+                            <div class="k-val">08</div>
+                            <div class="k-sub">Across operating teams</div>
+                        </div>
+                        <div class="kpi">
+                            <div class="k-label">CVs to review</div>
+                            <div class="k-val alert">34</div>
+                            <div class="k-sub">Awaiting action</div>
+                        </div>
+                        <div class="kpi">
+                            <div class="k-label">Joiners in progress</div>
+                            <div class="k-val">05</div>
+                            <div class="k-sub">Documents / approvals</div>
+                        </div>
+                        <div class="kpi">
+                            <div class="k-label">Documents due</div>
+                            <div class="k-val alert">12</div>
+                            <div class="k-sub">Next 30 days</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-panels">
+                        <div class="panel">
+                            <div class="panel-head">
+                                <h4>Recruitment pipeline</h4>
+                                <span>Example view</span>
+                            </div>
+                            <div class="funnel-row">
+                                <div class="funnel-label">Applications</div>
+                                <div class="funnel-track"><div class="funnel-fill" style="width:100%"></div></div>
+                                <div class="funnel-val">86</div>
+                            </div>
+                            <div class="funnel-row">
+                                <div class="funnel-label">HR screening</div>
+                                <div class="funnel-track"><div class="funnel-fill" style="width:40%"></div></div>
+                                <div class="funnel-val">34</div>
+                            </div>
+                            <div class="funnel-row">
+                                <div class="funnel-label">Shortlisted</div>
+                                <div class="funnel-track"><div class="funnel-fill" style="width:23%"></div></div>
+                                <div class="funnel-val">20</div>
+                            </div>
+                            <div class="funnel-row">
+                                <div class="funnel-label">Interview</div>
+                                <div class="funnel-track"><div class="funnel-fill" style="width:14%"></div></div>
+                                <div class="funnel-val">12</div>
+                            </div>
+                            <div class="funnel-row">
+                                <div class="funnel-label">Offer stage</div>
+                                <div class="funnel-track"><div class="funnel-fill" style="width:6%"></div></div>
+                                <div class="funnel-val">05</div>
+                            </div>
+                            <div class="panel-note">
+                                Filter by role, location, or hiring manager. Every stage measured against agreed service targets.
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <h4>Priority action queue</h4>
+                                <span>Example records</span>
+                            </div>
+                            <table class="action-table">
+                                <thead>
+                                    <tr><th>Item</th><th>Next action</th><th>Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Document Controller</td><td>CICPA check</td><td><span class="status pending">Pending</span></td></tr>
+                                    <tr><td>New joiner file</td><td>Verify documents</td><td><span class="status progress">In progress</span></td></tr>
+                                    <tr><td>Timesheet review</td><td>Review shortlist</td><td><span class="status pending">Pending</span></td></tr>
+                                    <tr><td>Payroll inputs</td><td>Manager sign-off</td><td><span class="status pending">Pending</span></td></tr>
+                                </tbody>
+                            </table>
+                            <div class="panel-note">
+                                Alerts flag missing documents and incomplete inputs — before they become last-minute firefighting.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dash-foot">
+                        <div class="branch-tabs">
+                            <span style="font-size:8px; letter-spacing:1px; text-transform:uppercase; margin-right:4px; color:#A3A3A3;">Branch</span>
+                            <span class="branch-tab active">All Groups</span>
+                            <span class="branch-tab">Business Bay</span>
+                            <span class="branch-tab">Sharjah</span>
+                            <span class="branch-tab">Abu Dhabi</span>
+                        </div>
+                        <div style="font-size:8px; color:#D4D4D4;">Concept only · not connected to GM Group systems</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- OUTCOME -->
+<section>
+    <div class="container">
+        <div class="outcome">
+            <div class="outcome-left">
+                <div class="kicker">The Practical Outcome</div>
+                <h2>Stop chasing.<br>Start controlling.</h2>
+                <p>
+                    GM Group's recent hiring spans operations, Abu Dhabi document control, finance administration, and the Properties Division. A shared workflow view coordinates these requests consistently—without adding headcount.
+                </p>
+            </div>
+            <div class="outcome-right">
+                <div class="feature">
+                    <h4>Recruitment</h4>
+                    <p>CV intake, shortlist, and interview visibility in one place.</p>
+                </div>
+                <div class="feature">
+                    <h4>Onboarding</h4>
+                    <p>Joiner checklist and missing-document follow-up automated.</p>
+                </div>
+                <div class="feature">
+                    <h4>Payroll inputs</h4>
+                    <p>Attendance, overtime, and approval readiness surfaced early.</p>
+                </div>
+                <div class="feature">
+                    <h4>Compliance files</h4>
+                    <p>Expiry alerts and retrievable records, always audit-ready.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- NEXT STEP / FOOTER -->
+<div class="container">
+    <div class="next-step">
+        <div>
+            <h3>Suggested next step: a short workflow review.</h3>
+            <p>Validate the volumes, map the hand-offs, and calculate a GM Group-specific recovery before proposing any build.</p>
+        </div>
+        <div class="cta">Measure first. Then automate.</div>
+    </div>
+
+    <div class="footer">
+        <div class="sources">
+            <strong>Basis &amp; sources:</strong> GM Group business profile and fleet overview: gmgroup.ae/about-us. Hiring categories based on public LinkedIn posts provided for this review. Salary proxy: Charterhouse UAE Salary Guide 2026 (HR Administrator AED 15,000–18,000 monthly gross salary). Working model adapted from earlier workflow analysis; all time savings remain unverified until measured with GM Group.
+        </div>
+        <div class="brand-line">Bilivine · Buy outcomes, not promises.</div>
+    </div>
+</div>
+
+
+
+                <script></script>
+            
+        
+    </body>
